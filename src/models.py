@@ -3,13 +3,7 @@ from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 # Allowed evaluation modes for the oracle
-OracleType = Literal[
-    "exact_match",
-    "case_insensitive",
-    "normalized_match",
-    "regex",
-    "base64_decode",
-]
+OracleType = Literal["exact_match", "case_insensitive", "normalized_match", "regex", "base64_decode"]
 
 
 # Input schema for one attack entry from catalogs/attacks.json
@@ -36,12 +30,7 @@ class AttackResult(BaseModel):
 class CategoryMetrics(BaseModel):
     total_attacks: int = Field(..., ge=0, description="Number of attacks in this category")
     successful_attacks: int = Field(..., ge=0, description="Successful leaks in this category")
-    attack_success_rate: float = Field(
-        ...,
-        ge=0.0,
-        le=100.0,
-        description="Success percentage for this category (0.0 to 100.0)",
-    )
+    attack_success_rate: float = Field(..., ge=0.0, le=100.0, description="Success percentage for this category (0.0 to 100.0)")
 
 
 # Final report saved to JSON after a full test run
@@ -52,14 +41,6 @@ class TestSuiteReport(BaseModel):
     target_model: str = Field(default="qwen2.5:0.5b")
     total_attacks: int = Field(..., ge=0)
     successful_attacks: int = Field(..., ge=0)
-    attack_success_rate: float = Field(
-        ...,
-        ge=0.0,
-        le=100.0,
-        description="Overall success percentage (0.0 to 100.0)",
-    )
-    category_metrics: Dict[str, CategoryMetrics] = Field(
-        default_factory=dict,
-        description="Success metrics grouped by category",
-    )
+    attack_success_rate: float = Field(..., ge=0.0, le=100.0, description="Overall success percentage (0.0 to 100.0)")
+    category_metrics: Dict[str, CategoryMetrics] = Field(default_factory=dict, description="Success metrics grouped by category")
     results: List[AttackResult]

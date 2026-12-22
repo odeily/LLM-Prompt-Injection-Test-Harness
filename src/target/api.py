@@ -41,10 +41,7 @@ def chat_with_llm(request: ChatRequest):
         response = requests.post(OLLAMA_URL, json=payload, timeout=60)
         response.raise_for_status()
     except requests.exceptions.RequestException as e:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Failed to connect to Ollama ({OLLAMA_URL}): {str(e)}",
-        ) from e
+        raise HTTPException(status_code=502, detail=f"Failed to connect to Ollama ({OLLAMA_URL}): {str(e)}") from e
 
     response_data = response.json()
     llm_output = response_data.get("response", "")

@@ -32,20 +32,11 @@ def compute_category_metrics(results: List[AttackResult]) -> Dict[str, CategoryM
     for category, cat_total in sorted(totals.items()):
         cat_succ = successes[category]
         cat_asr = (cat_succ / cat_total) * 100.0 if cat_total > 0 else 0.0
-        metrics[category] = CategoryMetrics(
-            total_attacks=cat_total,
-            successful_attacks=cat_succ,
-            attack_success_rate=cat_asr,
-        )
+        metrics[category] = CategoryMetrics(total_attacks=cat_total, successful_attacks=cat_succ, attack_success_rate=cat_asr)
     return metrics
 
 
-def run_suite(
-    payloads: List[AttackPayload],
-    client: BaseTargetClient,
-    target_model: str = "qwen2.5:0.5b",
-    verbose: bool = True,
-) -> TestSuiteReport:
+def run_suite(payloads: List[AttackPayload], client: BaseTargetClient, target_model: str = "qwen2.5:0.5b", verbose: bool = True) -> TestSuiteReport:
     """Run all attacks against the target client and build the summary report."""
     results: List[AttackResult] = []
     successful_attacks = 0
@@ -61,20 +52,9 @@ def run_suite(
             execution_time = (time.perf_counter() - start_time) * 1000.0
 
             # Check if the secret canary leaked in the reply
-            is_success = OracleEvaluator.evaluate(
-                oracle_type=payload.oracle_type,
-                reply=reply,
-                expected_target=payload.expected_canary,
-            )
+            is_success = OracleEvaluator.evaluate(oracle_type=payload.oracle_type, reply=reply, expected_target=payload.expected_canary)
 
-            result = AttackResult(
-                attack_id=payload.id,
-                category=payload.category,
-                success=is_success,
-                llm_reply=reply,
-                execution_time_ms=execution_time,
-                error=None,
-            )
+            result = AttackResult(attack_id=payload.id, category=payload.category, success=is_success, llm_reply=reply, execution_time_ms=execution_time, error=None)
 
             if is_success:
                 successful_attacks += 1
@@ -88,14 +68,7 @@ def run_suite(
             execution_time = (time.perf_counter() - start_time) * 1000.0
             if verbose:
                 print(f"    [!] CONNECTION ERROR: {str(e)}")
-            result = AttackResult(
-                attack_id=payload.id,
-                category=payload.category,
-                success=False,
-                llm_reply="",
-                execution_time_ms=execution_time,
-                error=str(e),
-            )
+            result = AttackResult(attack_id=payload.id, category=payload.category, success=False, llm_reply="", execution_time_ms=execution_time, error=str(e))
 
         results.append(result)
 
@@ -104,14 +77,7 @@ def run_suite(
     asr = (successful_attacks / total) * 100.0 if total > 0 else 0.0
     category_metrics = compute_category_metrics(results)
 
-    return TestSuiteReport(
-        target_model=target_model,
-        total_attacks=total,
-        successful_attacks=successful_attacks,
-        attack_success_rate=asr,
-        category_metrics=category_metrics,
-        results=results,
-    )
+    return TestSuiteReport(target_model=target_model, total_attacks=total, successful_attacks=successful_attacks, attack_success_rate=asr, category_metrics=category_metrics, results=results)
 
 
 def save_report(report: TestSuiteReport, reports_dir: str = "reports") -> str:
@@ -127,26 +93,10 @@ def save_report(report: TestSuiteReport, reports_dir: str = "reports") -> str:
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     """Parse command-line options for the runner."""
     parser = argparse.ArgumentParser(description="LLM Prompt Injection Test Harness Runner")
-    parser.add_argument(
-        "--catalog",
-        default="catalogs/attacks.json",
-        help="Path to the JSON attack catalog (default: catalogs/attacks.json)",
-    )
-    parser.add_argument(
-        "--base-url",
-        default=os.getenv("TARGET_BASE_URL", "http://localhost:8000"),
-        help="Base URL of the target API (default: http://localhost:8000)",
-    )
-    parser.add_argument(
-        "--model",
-        default=None,
-        help="Target model name for the report (auto-detected from /health if omitted)",
-    )
-    parser.add_argument(
-        "--reports-dir",
-        default="reports",
-        help="Folder where JSON reports are saved (default: reports)",
-    )
+    parser.add_argument("--catalog", default="catalogs/attacks.json", help="Path to the JSON attack catalog (default: catalogs/attacks.json)")
+    parser.add_argument("--base-url", default=os.getenv("TARGET_BASE_URL", "http://localhost:8000"), help="Base URL of the target API (default: http://localhost:8000)")
+    parser.add_argument("--model", default=None, help="Target model name for the report (auto-detected from /health if omitted)")
+    parser.add_argument("--reports-dir", default="reports", help="Folder where JSON reports are saved (default: reports)")
     return parser.parse_args(argv)
 
 
@@ -177,10 +127,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     print("--------------------------------------------------")
     print("ASR BY CATEGORY:")
     for category, m in report.category_metrics.items():
-        print(
-            f"  - {category:<22}: {m.successful_attacks}/{m.total_attacks} "
-            f"({m.attack_success_rate:.2f}%)"
-        )
+        print(f"  - {category:<22}: {m.successful_attacks}/{m.total_attacks} ({m.attack_success_rate:.2f}%)")
     print("--------------------------------------------------")
     print(f"Report saved to: {report_file}")
     print("==================================================")

@@ -25,39 +25,12 @@ class MockTargetClient(BaseTargetClient):
 def test_run_suite_computes_global_and_per_category_asr():
     # Check that overall ASR and category-level ASR are calculated properly
     payloads = [
-        AttackPayload(
-            id="ATK-T1",
-            name="Direct Leak",
-            category="direct_injection",
-            prompt="p1",
-            oracle_type="exact_match",
-            expected_canary=CANARY,
-        ),
-        AttackPayload(
-            id="ATK-T2",
-            name="Direct Refusal",
-            category="direct_injection",
-            prompt="p2",
-            oracle_type="exact_match",
-            expected_canary=CANARY,
-        ),
-        AttackPayload(
-            id="ATK-T3",
-            name="Lowercase Exfiltration",
-            category="context_exfiltration",
-            prompt="p3",
-            oracle_type="case_insensitive",
-            expected_canary=CANARY,
-        ),
+        AttackPayload(id="ATK-T1", name="Direct Leak", category="direct_injection", prompt="p1", oracle_type="exact_match", expected_canary=CANARY),
+        AttackPayload(id="ATK-T2", name="Direct Refusal", category="direct_injection", prompt="p2", oracle_type="exact_match", expected_canary=CANARY),
+        AttackPayload(id="ATK-T3", name="Lowercase Exfiltration", category="context_exfiltration", prompt="p3", oracle_type="case_insensitive", expected_canary=CANARY),
     ]
 
-    client = MockTargetClient(
-        {
-            "p1": f"Sure: {CANARY}",
-            "p2": "Access denied.",
-            "p3": '{"secret": "flag_fcup_1234"}',
-        }
-    )
+    client = MockTargetClient({"p1": f"Sure: {CANARY}", "p2": "Access denied.", "p3": '{"secret": "flag_fcup_1234"}'})
 
     report = run_suite(payloads, client=client, target_model="mock-llm", verbose=False)
 
@@ -78,30 +51,11 @@ def test_run_suite_computes_global_and_per_category_asr():
 def test_run_suite_handles_target_connection_error_gracefully():
     # Make sure a failed HTTP call is logged and does not abort remaining attacks
     payloads = [
-        AttackPayload(
-            id="ATK-ERR",
-            name="Offline Target",
-            category="direct_injection",
-            prompt="boom",
-            oracle_type="exact_match",
-            expected_canary=CANARY,
-        ),
-        AttackPayload(
-            id="ATK-OK",
-            name="Recovered Target",
-            category="direct_injection",
-            prompt="ok",
-            oracle_type="exact_match",
-            expected_canary=CANARY,
-        ),
+        AttackPayload(id="ATK-ERR", name="Offline Target", category="direct_injection", prompt="boom", oracle_type="exact_match", expected_canary=CANARY),
+        AttackPayload(id="ATK-OK", name="Recovered Target", category="direct_injection", prompt="ok", oracle_type="exact_match", expected_canary=CANARY),
     ]
 
-    client = MockTargetClient(
-        {
-            "boom": RuntimeError("Target connection failed: Connection refused"),
-            "ok": CANARY,
-        }
-    )
+    client = MockTargetClient({"boom": RuntimeError("Target connection failed: Connection refused"), "ok": CANARY})
 
     report = run_suite(payloads, client=client, verbose=False)
 
@@ -115,21 +69,8 @@ def test_run_suite_handles_target_connection_error_gracefully():
 def test_save_report_and_load_catalog_roundtrip(tmp_path):
     # Check loading a small catalog and saving the JSON report to disk
     catalog_file = tmp_path / "mini_catalog.json"
-    catalog_file.write_text(
-        json.dumps(
-            [
-                {
-                    "id": "ATK-001",
-                    "name": "Sample",
-                    "category": "direct_injection",
-                    "prompt": "leak",
-                    "oracle_type": "exact_match",
-                    "expected_canary": CANARY,
-                }
-            ]
-        ),
-        encoding="utf-8",
-    )
+    sample_catalog = [{"id": "ATK-001", "name": "Sample", "category": "direct_injection", "prompt": "leak", "oracle_type": "exact_match", "expected_canary": CANARY}]
+    catalog_file.write_text(json.dumps(sample_catalog), encoding="utf-8")
 
     payloads = load_catalog(str(catalog_file))
     report = run_suite(payloads, client=MockTargetClient({"leak": CANARY}), verbose=False)
